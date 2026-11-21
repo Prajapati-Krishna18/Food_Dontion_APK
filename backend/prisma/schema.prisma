@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// User roles
+enum UserRole {
+  DONOR
+  RECIPIENT
+  ADMIN
+}
+
+// Food categories
+enum FoodCategory {
+  COOKED_MEALS
+  FRUITS
+  VEGETABLES
+  BAKERY
+  DAIRY
+  OTHER
+}
+
+// Donation lifecycle
+enum DonationStatus {
+  AVAILABLE
+  REQUESTED
+  ACCEPTED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+// Request lifecycle
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+// Users
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  fullName     String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         UserRole @default(DONOR)
+
+  donations Donation[]        @relation("DonorDonations")
+  requests  DonationRequest[] @relation("RecipientRequests")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Food donations
+model Donation {
+  id            String         @id @default(uuid()) @db.Uuid
+  title         String
+  description   String
+  category      FoodCategory
+  quantity      Float
+  unit          String
+  pickupAddress String
+  preparedAt    DateTime
+  expiryAt      DateTime
+  status        DonationStatus @default(AVAILABLE)
+
+  donorId String @db.Uuid
+  donor   User   @relation("DonorDonations", fields: [donorId], references: [id])
+
+  images   DonationImage[]
+  requests DonationRequest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Multiple images per donation
+model DonationImage {
+  id         String   @id @default(uuid()) @db.Uuid
+  imageUrl   String
+  donationId String   @db.Uuid
+  donation   Donation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+// Recipient requests
+model DonationRequest {
+  id      String        @id @default(uuid()) @db.Uuid
+  message String?
+  status  RequestStatus @default(PENDING)
+
+  donationId String   @db.Uuid
+  donation   Donation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  recipientId String @db.Uuid
+  recipient   User   @relation("RecipientRequests", fields: [recipientId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([donationId, recipientId])
+}
