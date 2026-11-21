@@ -1,5 +1,6 @@
 
-export const API_BASE_URL = "http://192.168.1.138:5000/api";
+export const API_BASE_URL =
+  "https://foodshare-backend-u4u1.onrender.com/api";
 
 type ApiOptions = {
     method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
