@@ -22,32 +22,7 @@ export default function HomeScreen() {
         <WelcomeBenefits />
         <WelcomePagination />
         <WelcomeActions />
-        {/* Temporary Developer Preview */}
-        <View className="mt-8 gap-3 px-6">
-
-          <Text className="text-center font-bold text-gray-500">
-            DEVELOPER PREVIEW
-          </Text>
-
-          <Pressable
-            onPress={() => router.push('/donor/dashboard')}
-            className="rounded-xl bg-green-600 py-4"
-          >
-            <Text className="text-center font-bold text-white">
-              Preview Donor Dashboard
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push('/recipient/dashboard')}
-            className="rounded-xl border border-green-600 py-4"
-          >
-            <Text className="text-center font-bold text-green-700">
-              Preview Recipient Dashboard
-            </Text>
-          </Pressable>
-
-        </View>
+        
       </ScrollView>
     </SafeAreaView>
   );
