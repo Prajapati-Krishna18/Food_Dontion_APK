@@ -1,6 +1,8 @@
 const {
     registerUser,
     loginUser,
+    requestPasswordReset,
+    resetPassword,
 } = require("../services/auth.service");
 
 // ========================================
@@ -164,7 +166,93 @@ const loginController = async (req, res) => {
     }
 };
 
+
+const forgotPasswordController = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (
+            typeof email !== "string" ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid email address",
+            });
+        }
+
+        await requestPasswordReset(email.trim().toLowerCase());
+
+        return res.status(200).json({
+            success: true,
+            message:
+                "If an account exists with this email, a password reset link has been sent.",
+        });
+
+    } catch (error) {
+        console.error("Forgot password error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to process your password reset request",
+        });
+    }
+};
+
+
+const resetPasswordController = async (req, res) => {
+    try {
+        const { token, newPassword } = req.body;
+
+        if (
+            typeof token !== "string" ||
+            !/^[a-f0-9]{64}$/i.test(token)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired reset link",
+            });
+        }
+
+        if (
+            typeof newPassword !== "string" ||
+            newPassword.length < 8
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain at least 8 characters",
+            });
+        }
+
+        await resetPassword(token, newPassword);
+
+        return res.status(200).json({
+            success: true,
+            message: "Password reset successfully. Please log in with your new password.",
+        });
+
+    } catch (error) {
+        if (error.message === "Invalid or expired reset link") {
+            return res.status(400).json({
+                success: false,
+                message: error.message,
+            });
+        }
+
+        console.error("Reset password error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to reset password",
+        });
+    }
+};
+
+
+
 module.exports = {
     registerController,
     loginController,
+    forgotPasswordController,
+    resetPasswordController
 };

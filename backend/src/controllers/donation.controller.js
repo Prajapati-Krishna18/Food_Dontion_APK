@@ -319,6 +319,53 @@ const createDonationRequestController = async (req, res) => {
             message
         );
 
+        // ========================================
+        // SEND REAL-TIME NOTIFICATION TO DONOR
+        // ========================================
+
+        try {
+            const io = req.app.get("io");
+
+            const donorId = donationRequest.donation.donorId;
+
+            if (io && donorId) {
+                io.to(`user:${donorId}`).emit("new_donation_request", {
+                    type: "NEW_DONATION_REQUEST",
+
+                    title: "New Donation Request",
+
+                    message: `${donationRequest.recipient.fullName} requested your donation: ${donationRequest.donation.title}`,
+
+                    request: {
+                        id: donationRequest.id,
+                        status: donationRequest.status,
+                        message: donationRequest.message,
+                        createdAt: donationRequest.createdAt,
+                    },
+
+                    donation: {
+                        id: donationRequest.donation.id,
+                        title: donationRequest.donation.title,
+                        category: donationRequest.donation.category,
+                    },
+
+                    recipient: {
+                        id: donationRequest.recipient.id,
+                        fullName: donationRequest.recipient.fullName,
+                    },
+                });
+
+                console.log(`New donation request notification sent to donor: ${donorId}`);
+            }
+
+        } catch (socketError) {
+            console.error("Socket notification error:", socketError);
+        }
+
+        // ========================================
+        // SEND API RESPONSE
+        // ========================================
+
         return res.status(201).json({
             success: true,
             message: "Donation request created successfully",

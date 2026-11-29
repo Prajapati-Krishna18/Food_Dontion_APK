@@ -1,20 +1,22 @@
-
 require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const http = require("http");
 
 const { prisma, pool } = require("./config/database");
+
+const initializeSocket = require("./config/socket");
 
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
 const donationRoutes = require("./routes/donation.routes");
-
+const notificationRoutes = require("./routes/notification.routes");
 const startDonationExpiryJob = require("./jobs/donation-expiry.job");
 
 const app = express();
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 4000;
 
 // ========================================
 // MIDDLEWARE
@@ -30,6 +32,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/donations", donationRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // ========================================
 // TEST API
@@ -41,6 +44,17 @@ app.get("/", (req, res) => {
         message: "Welcome to FoodShare API!",
     });
 });
+
+// ========================================
+// HTTP SERVER + SOCKET.IO
+// ========================================
+
+const httpServer = http.createServer(app);
+
+const io = initializeSocket(httpServer);
+
+// Make Socket.IO accessible inside controllers
+app.set("io", io);
 
 // ========================================
 // START SERVER
@@ -56,9 +70,10 @@ const startServer = async () => {
         // Start automatic donation expiry scheduler
         startDonationExpiryJob();
 
-        // Start Express server
-        app.listen(PORT, () => {
+        // Start HTTP + Socket.IO server
+        httpServer.listen(PORT, () => {
             console.log(`FoodShare server running on port ${PORT}`);
+            console.log("Socket.IO initialized successfully!");
         });
 
     } catch (error) {
